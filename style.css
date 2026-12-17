@@ -270,6 +270,26 @@ input:focus, textarea:focus { outline: none; border-color: var(--sky); backgroun
   .slide-frame { min-height: 0; }
 }
 
+/* ---------- PDF ready box ---------- */
+.pdf-ready { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--mint-50); border: 1.5px solid var(--mint-100); border-radius: 18px; padding: 14px 18px; margin-bottom: 18px; font-weight: 600; font-size: 14.5px; }
+.pdf-ready.hidden { display: none; }
+.pdf-ready-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pdf-ready a.btn { text-decoration: none; display: inline-block; }
+
+/* ---------- PDF export (html2pdf) ---------- */
+.pdf-export, .pdf-export * { animation: none !important; transition: none !important; }
+.pdf-export { width: 100%; background: #fff; }
+.pdf-export .slide-frame::after { display: none; }
+.pdf-export .doc, .pdf-export .slide-frame { box-shadow: none; }
+.pdf-export .slide-frame { min-height: 0; margin-bottom: 0; }
+.pdf-export .slide { display: block; }
+.pdf-export .timeline { grid-template-columns: repeat(4, 1fr) !important; }
+.pdf-export .cols { grid-template-columns: 1.1fr 1fr !important; }
+.pdf-export .top3, .pdf-export .cb-list { grid-template-columns: repeat(3, 1fr) !important; }
+.pdf-export .flow { grid-template-columns: 1fr auto 1fr auto 1fr !important; }
+.pdf-export .flow-arrow { transform: none !important; }
+.pdf-export .kv { grid-template-columns: 150px 1fr !important; }
+
 /* ---------- print ---------- */
 @media print {
   @page { size: A4; margin: 14mm; }

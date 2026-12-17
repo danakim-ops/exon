@@ -343,6 +343,7 @@
 
   function renderResult() {
     const d = collect();
+    $("#pdf-ready").classList.add("hidden");
     $("#result-doc").classList.toggle("hidden", resultMode !== "doc");
     $("#result-slides").classList.toggle("hidden", resultMode !== "slides");
     if (resultMode === "slides") { renderDeck($("#result-slides"), d, true); return; }
@@ -460,6 +461,99 @@
     document.body.classList.toggle("print-slides", resultMode === "slides");
     window.print();
   });
+  /* PDF 저장: 자동 다운로드 + 직접 누를 수 있는 저장 버튼(iPad·갤럭시 탭 대비) */
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let pdfUrl = null;
+  let pdfFile = null;
+  function offerPdf(blob, filename) {
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(blob);
+    pdfFile = typeof File === "function" ? new File([blob], filename, { type: "application/pdf" }) : null;
+    const link = $("#pdf-link");
+    link.href = pdfUrl;
+    link.download = filename;
+    $("#pdf-open").href = pdfUrl;
+    const canShare = !!(pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] }));
+    $("#pdf-share").classList.toggle("hidden", !canShare);
+    $("#pdf-ready").classList.remove("hidden");
+    // iOS는 비동기 작업 뒤 자동 다운로드가 막힐 수 있어 버튼으로 저장하게 한다
+    if (!IS_IOS) link.click();
+    $("#pdf-ready").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  $("#pdf-share").addEventListener("click", async () => {
+    if (!pdfFile) return;
+    try { await navigator.share({ files: [pdfFile], title: "바이오 커리어 로드맵" }); }
+    catch (e) { if (e.name !== "AbortError") $("#pdf-open").click(); }
+  });
+
+  /* PDF 파일 직접 생성: 태블릿·모바일처럼 인쇄 창으로 PDF 저장이 안 되는 환경용 */
+  let pdfLibPromise = null;
+  function loadPdfLib() {
+    if (window.html2pdf) return Promise.resolve();
+    if (!pdfLibPromise) {
+      pdfLibPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "vendor/html2pdf.bundle.min.js";
+        s.onload = resolve;
+        s.onerror = () => { pdfLibPromise = null; reject(new Error("PDF 라이브러리를 불러오지 못했어요.")); };
+        document.head.appendChild(s);
+      });
+    }
+    return pdfLibPromise;
+  }
+
+  $("#save-pdf").addEventListener("click", async () => {
+    const btn = $("#save-pdf");
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "PDF 만드는 중…";
+    try {
+      await loadPdfLib();
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const d = collect();
+      const slides = resultMode === "slides";
+      const filename = `bio-career-roadmap_${new Date().toISOString().slice(0, 10)}${slides ? "_slides" : ""}.pdf`;
+      const makePage = (html) => {
+        const el = document.createElement("div");
+        el.className = "pdf-export";
+        el.innerHTML = html;
+        $$(".no-print", el).forEach((n) => n.remove());
+        return el;
+      };
+      let pages;
+      if (slides) {
+        // 슬라이드는 한 장씩 따로 그려 페이지마다 정확히 1장씩 들어가게 한다
+        pages = [slideArchive(d), slideGap(d), slideRoadmap(d, "pdf-slides")]
+          .map((h) => makePage(`<div class="slide-frame"><div class="slide active">${h}</div></div>`));
+      } else {
+        renderResult();
+        pages = [makePage(`<div class="doc">${$("#result-doc").innerHTML}</div>`)];
+      }
+      const opt = {
+        margin: 24,
+        filename,
+        image: { type: "jpeg", quality: 0.95 },
+        // iPad·iPhone은 캔버스 크기 제한이 있어 해상도를 조금 낮춘다
+        html2canvas: { scale: IS_IOS ? 1.4 : 1.6, useCORS: true, backgroundColor: "#ffffff", windowWidth: 1200 },
+        // A4 비율을 px 단위로 지정해 PC 화면과 같은 레이아웃(약 1040px 폭)으로 그린다
+        jsPDF: { unit: "px", format: [1088, 1539], orientation: slides ? "landscape" : "portrait", hotfixes: ["px_scaling"] },
+        pagebreak: { mode: ["css"], avoid: ["section > h2", ".t-card", "tr", ".top-card", ".flow", ".checkbox-box", ".dart-item"] },
+      };
+      let worker = window.html2pdf().set(opt).from(pages[0]).toPdf();
+      for (const el of pages.slice(1)) {
+        worker = worker.get("pdf").then((pdf) => pdf.addPage()).from(el).toContainer().toCanvas().toPdf();
+      }
+      const blob = await worker.outputPdf("blob");
+      offerPdf(blob, filename);
+    } catch (err) {
+      console.error(err);
+      alert("PDF를 만들지 못했어요. 카카오톡 등 앱 안의 브라우저라면 Chrome이나 삼성 인터넷에서 다시 열어 주세요. 텍스트 다운로드도 함께 이용할 수 있어요.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+
   window.addEventListener("afterprint", () => document.body.classList.remove("print-slides"));
 
   /* 작성 중 이탈 경고 */

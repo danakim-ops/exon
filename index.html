@@ -244,7 +244,16 @@
             <button class="seg-btn" data-mode="slides">발표 미리보기</button>
           </div>
           <button class="btn ghost" id="dl-txt">⬇ 텍스트 다운로드</button>
-          <button class="btn primary" id="print">🖨 인쇄 / PDF 저장</button>
+          <button class="btn ghost" id="print">🖨 인쇄</button>
+          <button class="btn primary" id="save-pdf">📄 PDF 파일 저장</button>
+        </div>
+      </div>
+      <div id="pdf-ready" class="pdf-ready no-print hidden">
+        <span>✅ PDF가 준비됐어요. 저장 창이 뜨지 않았다면 아래 버튼을 눌러 주세요.</span>
+        <div class="pdf-ready-actions">
+          <a class="btn primary" id="pdf-link" href="#" download>📥 PDF 저장하기</a>
+          <button class="btn ghost hidden" id="pdf-share">📤 공유 / 파일에 저장</button>
+          <a class="btn ghost" id="pdf-open" href="#" target="_blank" rel="noopener">PDF 열기</a>
         </div>
       </div>
       <div id="result-doc" class="doc"></div>
